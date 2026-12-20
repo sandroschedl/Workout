@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import type { Routine } from '../data/types';
+import { getPrefs, newId, saveLogEntries, type LogEntry } from '../store/store';
 import { buildSteps, initPlayer, playerReducer } from './player';
 
 let audioCtx: AudioContext | null = null;
@@ -47,9 +48,36 @@ function useWakeLock(active: boolean) {
 }
 
 export function useRoutinePlayer(routine: Routine, sound: boolean) {
-  const steps = useMemo(() => buildSteps(routine), [routine]);
+  // Personal targets are read once when the routine starts.
+  const steps = useMemo(() => buildSteps(routine, getPrefs()), [routine]);
   const [state, dispatch] = useReducer(playerReducer, steps, initPlayer);
   const running = state.status === 'running';
+
+  // Save every finished set to the log as soon as it is done.
+  const session = useRef({ id: newId(), times: {} as Record<number, string> });
+  useEffect(() => {
+    const indexes = Object.keys(state.results).map(Number);
+    if (indexes.length === 0) {
+      session.current = { id: newId(), times: {} }; // a fresh start or restart
+      return;
+    }
+    const entries: LogEntry[] = indexes.map((i) => {
+      const step = state.steps[i];
+      if (step.kind !== 'work') throw new Error('results only hold work steps');
+      session.current.times[i] ??= new Date().toISOString();
+      return {
+        id: `${session.current.id}-${i}`,
+        at: session.current.times[i],
+        exerciseId: step.exercise.id,
+        routineId: routine.id,
+        mode: step.exercise.mode,
+        amount: state.results[i].amount,
+        weight: state.results[i].weight,
+        side: step.side,
+      };
+    });
+    saveLogEntries(entries);
+  }, [state.results, state.steps, routine.id]);
 
   useEffect(() => {
     if (!running) return;

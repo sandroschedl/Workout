@@ -6,6 +6,8 @@ Live at https://sandroschedl.github.io/workout/ (deployed by GitHub Actions on e
 
 - **Exercise library**: 30 exercises across hips, knees, legs, back, chest, shoulders, core and spine. Filter by mobility or strength and by body area, or search. Each one has steps, cues, common mistakes and, for strength exercises, a progression ladder from easier versions up to weighted ones (pull-ups, dips, push-ups, split squats and so on).
 - **Routines**: eight presets: Hip Mobility Flow, Knee Strength Basics, Desk Break Hip Opener, Calisthenics Pull Day, Calisthenics Push Day, Single-Leg Strength, Calisthenics Core, and Shoulder & Spine Mobility.
+- **Your own targets**: on any exercise page, set your own reps or seconds, sets and added weight. Routines use them in place of the defaults.
+- **Logging and history**: every set you finish in a routine is saved with the reps or seconds you actually did and any added weight. You can also log a set by hand on an exercise page. The History page groups everything by day and can export or import a backup. The data lives in your browser's localStorage, so it stays on that device.
 - **Player**: a "get ready" countdown, timers for holds and rests, a Done button after each set of reps, prompts to switch sides, and pause, skip and back. It beeps between steps, can be muted, and keeps the screen awake where the browser allows it.
 
 The animations are drawn in code as SVG, so they need no video files or external services. Users who turn on "reduce motion" see a still pose.
@@ -29,6 +31,7 @@ src/
   figure/animations.ts   keyframes for every exercise animation
   figure/Figure.tsx      SVG renderer and animation loop
   player/player.ts       routine -> steps, player state machine (pure, tested)
+  store/store.ts         personal targets and the workout log (localStorage)
   pages/                 library, exercise detail, routines, player
 ```
 

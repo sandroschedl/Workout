@@ -4,6 +4,7 @@ import { exercises } from '../data/exercises';
 import { AREAS, type Area, type Category } from '../data/types';
 import { Figure } from '../figure/Figure';
 import { dosage } from '../components/format';
+import { targetAmount, usePrefs } from '../store/store';
 
 const categories: { id: Category | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -17,6 +18,7 @@ export function LibraryPage() {
   const [category, setCategory] = useState<Category | 'all'>('all');
   const [area, setArea] = useState<Area | 'all'>('all');
   const [query, setQuery] = useState('');
+  const prefs = usePrefs();
   const q = query.trim().toLowerCase();
   const inCategory = exercises.filter((e) => category === 'all' || e.category === category);
   const areas = AREAS.filter((a) => inCategory.some((e) => e.area === a));
@@ -82,7 +84,10 @@ export function LibraryPage() {
                   <span className={`tag tag-${e.category}`}>{e.category}</span>
                 </div>
                 <h2>{e.name}</h2>
-                <p className="muted small">{dosage(e.mode, e.amount, e.perSide)}</p>
+                <p className="muted small">
+                  {dosage(e.mode, targetAmount(e, prefs), e.perSide)}
+                  {prefs[e.id] && <span className="yours"> · yours</span>}
+                </p>
               </div>
             </Link>
           </li>

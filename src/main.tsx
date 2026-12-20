@@ -6,6 +6,7 @@ import { ExercisePage } from './pages/ExercisePage';
 import { RoutinesPage } from './pages/RoutinesPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { FiguresDevPage } from './pages/FiguresDevPage';
+import { HistoryPage } from './pages/HistoryPage';
 import './styles.css';
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
             Exercises
           </NavLink>
           <NavLink to="/routines">Routines</NavLink>
+          <NavLink to="/history">History</NavLink>
         </div>
       </nav>
       <main className="container">
@@ -28,6 +30,7 @@ function App() {
           <Route path="/exercise/:id" element={<ExercisePage />} />
           <Route path="/routines" element={<RoutinesPage />} />
           <Route path="/play/:routineId" element={<PlayerPage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/dev/figures" element={<FiguresDevPage />} />
           <Route path="*" element={<LibraryPage />} />
         </Routes>

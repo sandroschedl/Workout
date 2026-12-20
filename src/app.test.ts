@@ -4,6 +4,7 @@ import { routines } from './data/routines';
 import { animations, frameAt, viewBoxOf, type AnimationDef, type AnimationId } from './figure/animations';
 import { FLOOR_Y, LIMB_RADIUS, place, poseAt, solve } from './figure/kinematics';
 import { buildSteps, initPlayer, playerReducer, type PlayerState } from './player/player';
+import { bestEntry, upsertEntries, type LogEntry } from './store/store';
 
 describe('data', () => {
   it('has unique exercise ids with an existing animation', () => {
@@ -118,5 +119,64 @@ describe('player', () => {
     expect(s.status).toBe('done');
     s = playerReducer(s, { type: 'restart' });
     expect(s).toMatchObject({ index: 0, status: 'running' });
+  });
+});
+
+describe('personal targets and logging', () => {
+  const core = routines.find((r) => r.id === 'core')!; // hollow hold (hold), knee raise (reps), L-sit (hold)
+
+  it('uses personal amount, sets and weight in routines', () => {
+    const steps = buildSteps(core, { 'l-sit': { amount: 25, sets: 2, weight: 2.5 } });
+    const lsit = steps.filter((s) => s.kind === 'work' && s.exercise.id === 'l-sit');
+    expect(lsit).toHaveLength(2);
+    expect(lsit[0]).toMatchObject({ amount: 25, weight: 2.5, sets: 2 });
+    const hollow = steps.find((s) => s.kind === 'work' && s.exercise.id === 'hollow-hold');
+    expect(hollow).toMatchObject({ amount: 20, weight: undefined }); // untouched default
+  });
+
+  it('records holds, early stops, extensions and reps', () => {
+    let s = initPlayer(buildSteps(core, { 'hollow-hold': { amount: 30 } }));
+    s = playerReducer(s, { type: 'tick', seconds: 5 }); // get ready
+    expect(s.steps[s.index]).toMatchObject({ kind: 'work', amount: 30 });
+    s = playerReducer(s, { type: 'tick', seconds: 30 }); // full hold
+    expect(s.results[1]).toEqual({ amount: 30, weight: undefined });
+
+    s = playerReducer(s, { type: 'next' }); // skip rest
+    s = playerReducer(s, { type: 'extend', seconds: 10 });
+    s = playerReducer(s, { type: 'tick', seconds: 37 });
+    s = playerReducer(s, { type: 'next' }); // stop early after 37 of 40 s
+    expect(s.results[3].amount).toBe(37);
+
+    s = playerReducer(s, { type: 'next' }); // rest
+    s = playerReducer(s, { type: 'next' }); // third hollow set skipped at once: nothing logged
+    expect(s.results[5]).toBeUndefined();
+
+    const isRepStep = (st: PlayerState) => {
+      const step = st.steps[st.index];
+      return step.kind === 'work' && step.exercise.mode === 'reps';
+    };
+    while (!isRepStep(s)) s = playerReducer(s, { type: 'next' });
+    const repIndex = s.index;
+    s = playerReducer(s, { type: 'setReps', reps: 7 });
+    s = playerReducer(s, { type: 'setWeight', weight: 5 });
+    s = playerReducer(s, { type: 'next' });
+    expect(s.results[repIndex]).toEqual({ amount: 7, weight: 5 });
+
+    // Going back shows the logged values and redoing replaces them.
+    s = playerReducer(s, { type: 'prev' });
+    expect(s).toMatchObject({ index: repIndex, reps: 7, weight: 5 });
+    s = playerReducer(s, { type: 'setReps', reps: 9 });
+    s = playerReducer(s, { type: 'next' });
+    expect(s.results[repIndex].amount).toBe(9);
+  });
+
+  it('upserts log entries and finds the best one', () => {
+    const e = (id: string, amount: number, weight?: number): LogEntry => ({
+      id, at: `2026-01-0${id}T10:00:00Z`, exerciseId: 'pull-up', mode: 'reps', amount, weight,
+    });
+    const log = upsertEntries([e('1', 5), e('2', 8)], [e('2', 6), e('3', 4, 10)]);
+    expect(log.map((x) => [x.id, x.amount])).toEqual([['1', 5], ['2', 6], ['3', 4]]);
+    expect(bestEntry(log)?.id).toBe('3'); // weighted beats more reps
+    expect(bestEntry([e('1', 5), e('2', 8)])?.id).toBe('2');
   });
 });

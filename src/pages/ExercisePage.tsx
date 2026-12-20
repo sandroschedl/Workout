@@ -3,12 +3,15 @@ import { exerciseById } from '../data/exercises';
 import { routines } from '../data/routines';
 import { Figure } from '../figure/Figure';
 import { dosage } from '../components/format';
+import { MyLog, MyTarget } from '../components/MyExercise';
+import { targetAmount, usePrefs } from '../store/store';
 import { useState } from 'react';
 
 export function ExercisePage() {
   const { id = '' } = useParams();
   const ex = exerciseById.get(id);
   const [paused, setPaused] = useState(false);
+  const prefs = usePrefs();
 
   if (!ex) {
     return (
@@ -26,11 +29,15 @@ export function ExercisePage() {
         ← Library
       </Link>
       <div className="detail-layout">
-        <div className="detail-figure card">
-          <Figure animation={ex.animation} paused={paused} className="figure-large" label={`${ex.name} animation`} />
-          <button className="btn btn-ghost" onClick={() => setPaused((p) => !p)}>
-            {paused ? 'Play animation' : 'Pause animation'}
-          </button>
+        <div className="detail-side">
+          <div className="detail-figure card">
+            <Figure animation={ex.animation} paused={paused} className="figure-large" label={`${ex.name} animation`} />
+            <button className="btn btn-ghost" onClick={() => setPaused((p) => !p)}>
+              {paused ? 'Play animation' : 'Pause animation'}
+            </button>
+          </div>
+          <MyTarget exercise={ex} />
+          <MyLog exercise={ex} />
         </div>
 
         <div>
@@ -43,8 +50,8 @@ export function ExercisePage() {
 
           <dl className="facts">
             <div>
-              <dt>Dose</dt>
-              <dd>{dosage(ex.mode, ex.amount, ex.perSide)}</dd>
+              <dt>{prefs[ex.id]?.amount ? 'Your dose' : 'Dose'}</dt>
+              <dd>{dosage(ex.mode, targetAmount(ex, prefs), ex.perSide)}</dd>
             </div>
             <div>
               <dt>Level</dt>

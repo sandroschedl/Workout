@@ -13,3 +13,24 @@ export function clock(seconds: number): string {
 export function minutes(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / 60))} min`;
 }
+
+export function amountLabel(mode: Mode, amount: number): string {
+  return mode === 'reps' ? `${amount} reps` : `${amount} s`;
+}
+
+export function weightLabel(weight?: number): string {
+  return weight ? `+${weight} kg` : '';
+}
+
+export function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export function timeLabel(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}

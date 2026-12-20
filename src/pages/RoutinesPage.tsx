@@ -4,8 +4,10 @@ import { routines } from '../data/routines';
 import { Figure } from '../figure/Figure';
 import { minutes } from '../components/format';
 import { totalSeconds } from '../player/player';
+import { usePrefs } from '../store/store';
 
 export function RoutinesPage() {
+  const prefs = usePrefs();
   return (
     <>
       <header className="page-head">
@@ -23,7 +25,7 @@ export function RoutinesPage() {
                 <h2>{r.name}</h2>
                 <p className="muted">{r.description}</p>
                 <p className="small">
-                  {r.items.length} exercises · about {minutes(totalSeconds(r))}
+                  {r.items.length} exercises · about {minutes(totalSeconds(r, prefs))}
                 </p>
                 <ol className="routine-items small">
                   {r.items.map((i) => {
@@ -31,7 +33,9 @@ export function RoutinesPage() {
                     return (
                       <li key={i.exerciseId}>
                         <Link to={`/exercise/${ex.id}`}>{ex.name}</Link>
-                        {i.sets > 1 && <span className="muted"> × {i.sets} sets</span>}
+                        {(prefs[ex.id]?.sets ?? i.sets) > 1 && (
+                          <span className="muted"> × {prefs[ex.id]?.sets ?? i.sets} sets</span>
+                        )}
                       </li>
                     );
                   })}

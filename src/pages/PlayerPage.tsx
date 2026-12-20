@@ -3,8 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import { getRoutine } from '../data/routines';
 import type { Routine } from '../data/types';
 import { Figure } from '../figure/Figure';
-import { clock, dosage, minutes } from '../components/format';
+import { amountLabel, clock, dosage, minutes, weightLabel } from '../components/format';
+import { NumberStepper } from '../components/NumberStepper';
 import { isTimed, stepSeconds, totalSeconds, type WorkStep } from '../player/player';
+import { useLog, usePrefs, type LogEntry } from '../store/store';
 import { beep, useRoutinePlayer } from '../player/useRoutinePlayer';
 
 export function PlayerPage() {
@@ -12,6 +14,7 @@ export function PlayerPage() {
   const routine = getRoutine(routineId);
   const [started, setStarted] = useState(false);
   const [sound, setSound] = useState(true);
+  const prefs = usePrefs();
 
   if (!routine) {
     return (
@@ -30,7 +33,7 @@ export function PlayerPage() {
         <h1>{routine.name}</h1>
         <p className="lead">{routine.description}</p>
         <p className="muted">
-          {routine.items.length} exercises · about {minutes(totalSeconds(routine))}. Timed holds and rests run on
+          {routine.items.length} exercises · about {minutes(totalSeconds(routine, prefs))}. Your own targets are used where you set them. Timed holds and rests run on
           their own; tap <strong>Done</strong> after each set of reps.
         </p>
         <label className="toggle">
@@ -57,25 +60,51 @@ function sideLabel(step: WorkStep) {
   return step.side ? (step.side === 'right' ? 'Right side' : 'Left side') : null;
 }
 
+function lastTime(log: LogEntry[], exerciseId: string, side?: string): LogEntry | undefined {
+  for (let i = log.length - 1; i >= 0; i--) if (log[i].exerciseId === exerciseId && log[i].side === side) return log[i];
+}
+
 function Player({ routine, sound, onSoundChange }: { routine: Routine; sound: boolean; onSoundChange: (v: boolean) => void }) {
   const { state, dispatch } = useRoutinePlayer(routine, sound);
   const { steps, index, status, remaining } = state;
+  // The log as it was when the routine started, so "last time" doesn't show today's sets.
+  const log = useLog();
+  const [startLog] = useState(log);
   const step = steps[index];
   const work = step.kind === 'work' ? step : step.next;
   const workSteps = steps.filter((s) => s.kind === 'work');
   const workIndex = workSteps.indexOf(work);
 
   if (status === 'done') {
+    const done = Object.entries(state.results).map(([i, r]) => ({ step: steps[Number(i)] as WorkStep, r }));
     return (
       <section className="player-done card">
         <h1>Nice work! 🎉</h1>
         <p className="lead">You finished {routine.name}.</p>
+        {done.length > 0 && (
+          <>
+            <p className="muted small">Saved to your history:</p>
+            <ul className="summary">
+              {done.map(({ step, r }, i) => (
+                <li key={i}>
+                  <span>
+                    {step.exercise.name}
+                    {step.side && <span className="muted"> ({step.side})</span>}
+                  </span>
+                  <strong>
+                    {amountLabel(step.exercise.mode, r.amount)} {weightLabel(r.weight)}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <div className="row">
           <button className="btn btn-primary" onClick={() => dispatch({ type: 'restart' })}>
             Do it again
           </button>
-          <Link className="btn btn-ghost" to="/routines">
-            Back to routines
+          <Link className="btn btn-ghost" to="/history">
+            View history
           </Link>
         </div>
       </section>
@@ -83,7 +112,7 @@ function Player({ routine, sound, onSoundChange }: { routine: Routine; sound: bo
   }
 
   const timed = isTimed(step);
-  const total = stepSeconds(step);
+  const total = stepSeconds(step) + state.extra;
   const progress = timed && total > 0 ? 1 - remaining / total : 0;
   const isRest = step.kind === 'rest';
 
@@ -123,30 +152,63 @@ function Player({ routine, sound, onSoundChange }: { routine: Routine; sound: bo
               ' '}
           </p>
 
-          {timed ? (
-            <div className="timer" role="timer" aria-live="off">
-              <svg viewBox="0 0 120 120" className="ring">
-                <circle cx="60" cy="60" r="52" className="ring-bg" />
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="52"
-                  className="ring-fg"
-                  strokeDasharray={2 * Math.PI * 52}
-                  strokeDashoffset={2 * Math.PI * 52 * progress}
+          <div className="player-inputs">
+            {timed ? (
+              <div className="timer" role="timer" aria-live="off">
+                <svg viewBox="0 0 120 120" className="ring">
+                  <circle cx="60" cy="60" r="52" className="ring-bg" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    className="ring-fg"
+                    strokeDasharray={2 * Math.PI * 52}
+                    strokeDashoffset={2 * Math.PI * 52 * progress}
+                  />
+                </svg>
+                <span className="timer-text">{clock(remaining)}</span>
+              </div>
+            ) : (
+              <div className="reps">
+                <span className="muted small">Target {step.kind === 'work' ? step.amount : ''} reps · log what you did</span>
+                <NumberStepper
+                  label={work.side ? 'Reps on this side' : 'Reps'}
+                  value={state.reps}
+                  min={0}
+                  max={500}
+                  size="big"
+                  onChange={(reps) => dispatch({ type: 'setReps', reps: reps ?? 0 })}
                 />
-              </svg>
-              <span className="timer-text">{clock(remaining)}</span>
-            </div>
-          ) : (
-            <div className="reps">
-              <span className="reps-count">{step.kind === 'work' ? step.amount : ''}</span>
-              <span className="muted">reps{work.side ? ' on this side' : ''}</span>
-            </div>
-          )}
+              </div>
+            )}
+
+            {!isRest && (work.exercise.category === 'strength' || state.weight) && (
+              <NumberStepper
+                label="Added weight"
+                unit="kg"
+                value={state.weight}
+                placeholder="0"
+                step={2.5}
+                onChange={(weight) => dispatch({ type: 'setWeight', weight })}
+              />
+            )}
+          </div>
+
+          {(() => {
+            const last = lastTime(startLog, work.exercise.id, work.side);
+            return (
+              last && (
+                <p className="muted small last-time">
+                  Last time: {amountLabel(last.mode, last.amount)} {weightLabel(last.weight)}
+                </p>
+              )
+            );
+          })()}
 
           {isRest ? (
-            <p className="muted small">{dosage(work.exercise.mode, work.amount, false)} · {work.exercise.summary}</p>
+            <p className="muted small">
+              {dosage(work.exercise.mode, work.amount, false)} {weightLabel(work.weight)} · {work.exercise.summary}
+            </p>
           ) : (
             <ul className="player-cues">
               {work.exercise.cues.map((c) => (
@@ -168,7 +230,16 @@ function Player({ routine, sound, onSoundChange }: { routine: Routine; sound: bo
                 Pause
               </button>
             )}
-            {timed ? (
+            {timed && !isRest && (
+              <button className="btn btn-ghost" onClick={() => dispatch({ type: 'extend', seconds: 10 })}>
+                +10 s
+              </button>
+            )}
+            {timed && !isRest ? (
+              <button className="btn btn-primary" onClick={() => dispatch({ type: 'next' })}>
+                Stop ✓
+              </button>
+            ) : timed ? (
               <button className="btn btn-ghost" onClick={() => dispatch({ type: 'next' })}>
                 Skip →
               </button>
