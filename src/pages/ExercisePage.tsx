@@ -34,7 +34,10 @@ export function ExercisePage() {
         </div>
 
         <div>
-          <span className={`tag tag-${ex.area}`}>{ex.area}</span>
+          <div className="tags">
+            <span className={`tag tag-${ex.area}`}>{ex.area}</span>
+            <span className={`tag tag-${ex.category}`}>{ex.category}</span>
+          </div>
           <h1>{ex.name}</h1>
           <p className="lead">{ex.summary}</p>
 
@@ -73,6 +76,18 @@ export function ExercisePage() {
               <li key={s}>{s}</li>
             ))}
           </ul>
+
+          {ex.progressions && (
+            <>
+              <h2>Progressions</h2>
+              <p className="muted small">From easier to harder. Move on once you can do all sets with good form.</p>
+              <ol className="ladder">
+                {ex.progressions.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ol>
+            </>
+          )}
 
           {usedIn.length > 0 && (
             <>

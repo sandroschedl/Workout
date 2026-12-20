@@ -1,6 +1,10 @@
 import type { AnimationId } from '../figure/animations';
 
-export type Area = 'hip' | 'knee';
+export type Area = 'hip' | 'knee' | 'legs' | 'back' | 'chest' | 'shoulders' | 'core' | 'spine';
+
+export const AREAS: Area[] = ['hip', 'knee', 'legs', 'back', 'chest', 'shoulders', 'core', 'spine'];
+
+export type Category = 'mobility' | 'strength';
 
 /**
  * How an exercise is dosed:
@@ -14,7 +18,8 @@ export type Exercise = {
   id: string;
   name: string;
   area: Area;
-  level: 'easy' | 'medium';
+  category: Category;
+  level: 'easy' | 'medium' | 'hard';
   equipment: string;
   mode: Mode;
   /** Default reps (mode `reps`) or seconds (modes `hold` and `time`). */
@@ -25,6 +30,8 @@ export type Exercise = {
   steps: string[];
   cues: string[];
   mistakes: string[];
+  /** Easier to harder variations, including weighted ones. */
+  progressions?: string[];
   animation: AnimationId;
 };
 
@@ -41,6 +48,6 @@ export type Routine = {
   id: string;
   name: string;
   description: string;
-  area: Area | 'mixed';
+  category: Category | 'mixed';
   items: RoutineItem[];
 };

@@ -13,7 +13,7 @@ function App() {
     <HashRouter>
       <nav className="topbar">
         <NavLink to="/" className="brand" end>
-          <span aria-hidden>◐</span> Mobility
+          <span aria-hidden>◐</span> Workout
         </NavLink>
         <div className="nav-links">
           <NavLink to="/" end>

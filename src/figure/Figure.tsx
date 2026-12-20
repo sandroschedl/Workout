@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { getAnimation, type AnimationId, type Prop } from './animations';
-import { FLOOR_Y, SEG, VIEW_H, VIEW_W, place, poseAt, solve, type Point, type Skeleton } from './kinematics';
+import { frameAt, getAnimation, viewBoxOf, type AnimationId, type Prop } from './animations';
+import { FLOOR_Y, SEG, type Point, type Skeleton } from './kinematics';
 
 type Props = {
   animation: AnimationId;
@@ -64,6 +64,20 @@ function PropShape({ prop }: { prop: Prop }) {
           <line x1={prop.x + prop.w - 2} y1={prop.seatY} x2={prop.x + prop.w - 2} y2={FLOOR_Y} />
         </g>
       );
+    case 'bar':
+      return prop.w ? (
+        <line className="fig-bar" x1={prop.x - prop.w / 2} y1={prop.y} x2={prop.x + prop.w / 2} y2={prop.y} />
+      ) : (
+        <circle className="fig-bar-end" cx={prop.x} cy={prop.y} r={4} />
+      );
+    case 'parallelBars':
+      return (
+        <g className="fig-prop-line">
+          <line x1={prop.x1 + 4} y1={prop.y} x2={prop.x1 + 4} y2={FLOOR_Y} />
+          <line x1={prop.x2 - 4} y1={prop.y} x2={prop.x2 - 4} y2={FLOOR_Y} />
+          <line className="fig-bar" x1={prop.x1} y1={prop.y} x2={prop.x2} y2={prop.y} />
+        </g>
+      );
   }
 }
 
@@ -85,20 +99,20 @@ export function Figure({ animation, phase, paused, mirror, className, label }: P
   // With reduced motion, show the most "worked" keyframe (the second one) as a still.
   const p = phase ?? (reduced ? (def.keyframes[1]?.at ?? 0) : live);
 
-  const pose = poseAt(def.keyframes, p, def.view);
-  const sk = place(solve(pose, def.view), def.anchor);
+  const sk = frameAt(def, p);
   const front = def.view === 'front';
+  const [vx, vy, vw, vh] = viewBoxOf(def);
 
   return (
     <svg
       className={`figure ${className ?? ''}`}
-      viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+      viewBox={`${vx} ${vy} ${vw} ${vh}`}
       role="img"
       aria-label={label ?? 'Exercise animation'}
     >
-      <g transform={mirror ? `translate(${VIEW_W} 0) scale(-1 1)` : undefined}>
+      <g transform={mirror ? `translate(${2 * vx + vw} 0) scale(-1 1)` : undefined}>
         {def.props?.map((prop, i) => <PropShape key={i} prop={prop} />)}
-        <line className="fig-floor" x1={8} y1={FLOOR_Y} x2={VIEW_W - 8} y2={FLOOR_Y} />
+        {def.floor !== false && <line className="fig-floor" x1={vx + 8} y1={FLOOR_Y} x2={vx + vw - 8} y2={FLOOR_Y} />}
 
         <Limbs sk={sk} side="F" className={front && !def.fadeFar ? 'fig-limb' : 'fig-limb fig-far'} />
         <line className="fig-torso" {...line(sk.pelvis, sk.chest)} />
@@ -110,6 +124,7 @@ export function Figure({ animation, phase, paused, mirror, className, label }: P
         )}
         <circle className="fig-head" cx={sk.head[0]} cy={sk.head[1]} r={SEG.headR} />
         <Limbs sk={sk} side="N" className="fig-limb" />
+        {def.stick && <circle className="fig-stick" cx={sk.handN[0]} cy={sk.handN[1]} r={5} />}
 
         {def.highlight.map((name) => (
           <g key={name}>

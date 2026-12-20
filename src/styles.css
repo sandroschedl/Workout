@@ -238,6 +238,74 @@ h2 {
   background: var(--prop);
 }
 
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.chips-areas {
+  flex-wrap: wrap;
+  margin: -0.25rem 0 1rem;
+}
+
+.chip-small {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.75rem;
+}
+
+.ladder {
+  counter-reset: none;
+  padding-left: 1.4rem;
+}
+
+.ladder li {
+  margin-bottom: 0.3rem;
+}
+
+.ladder li::marker {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.tag-legs {
+  color: #15803d;
+  background: color-mix(in srgb, #15803d 14%, transparent);
+}
+
+.tag-back {
+  color: #2563eb;
+  background: color-mix(in srgb, #2563eb 14%, transparent);
+}
+
+.tag-chest {
+  color: #dc2626;
+  background: color-mix(in srgb, #dc2626 14%, transparent);
+}
+
+.tag-shoulders {
+  color: #0891b2;
+  background: color-mix(in srgb, #0891b2 14%, transparent);
+}
+
+.tag-core {
+  color: #b45309;
+  background: color-mix(in srgb, #b45309 14%, transparent);
+}
+
+.tag-spine {
+  color: #db2777;
+  background: color-mix(in srgb, #db2777 14%, transparent);
+}
+
+.tag-mobility,
+.tag-strength,
+.tag-mixed {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
 .tag-hip {
   color: var(--hip);
   background: color-mix(in srgb, var(--hip) 14%, transparent);
@@ -404,6 +472,24 @@ h2 {
 .fig-prop {
   fill: var(--prop);
   stroke: var(--prop-line);
+  stroke-width: 1.5;
+}
+
+.fig-bar {
+  stroke: var(--prop-line);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.fig-bar-end {
+  fill: var(--surface);
+  stroke: var(--prop-line);
+  stroke-width: 3;
+}
+
+.fig-stick {
+  fill: var(--accent);
+  stroke: var(--surface);
   stroke-width: 1.5;
 }
 

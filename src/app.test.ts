@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exercises } from './data/exercises';
 import { routines } from './data/routines';
-import { animations, type AnimationId } from './figure/animations';
+import { animations, frameAt, viewBoxOf, type AnimationDef, type AnimationId } from './figure/animations';
 import { FLOOR_Y, LIMB_RADIUS, place, poseAt, solve } from './figure/kinematics';
 import { buildSteps, initPlayer, playerReducer, type PlayerState } from './player/player';
 
@@ -9,6 +9,14 @@ describe('data', () => {
   it('has unique exercise ids with an existing animation', () => {
     expect(new Set(exercises.map((e) => e.id)).size).toBe(exercises.length);
     for (const e of exercises) expect(animations[e.animation], e.id).toBeDefined();
+  });
+
+  it('gives weighted or harder options for the calisthenics strength exercises', () => {
+    for (const id of ['pull-up', 'dip', 'push-up', 'bulgarian-split-squat', 'split-squat']) {
+      const ex = exercises.find((e) => e.id === id)!;
+      expect(ex.progressions?.length, id).toBeGreaterThanOrEqual(3);
+      expect(ex.progressions!.some((p) => /weight|vest|dumbbell|plate/i.test(p)), id).toBe(true);
+    }
   });
 
   it('only references existing exercises in routines', () => {
@@ -36,16 +44,30 @@ describe('kinematics', () => {
     expect(sk.pelvis[0]).toBe(100);
   });
 
-  it('keeps every animation frame inside the drawing', () => {
+  it('keeps every animation frame inside the drawing and above the floor', () => {
     for (const id of Object.keys(animations) as AnimationId[]) {
-      const def = animations[id];
+      const def: AnimationDef = animations[id];
+      const [vx, vy, vw, vh] = viewBoxOf(def);
       for (let p = 0; p < 1; p += 0.05) {
-        const sk = place(solve(poseAt(def.keyframes, p, def.view), def.view), def.anchor);
-        for (const [x, y] of Object.values(sk)) {
-          expect(x, id).toBeGreaterThan(0);
-          expect(x, id).toBeLessThan(200);
-          expect(y, id).toBeGreaterThan(0);
-          expect(y, id).toBeLessThanOrEqual(FLOOR_Y);
+        for (const [x, y] of Object.values(frameAt(def, p))) {
+          expect(x, id).toBeGreaterThan(vx);
+          expect(x, id).toBeLessThan(vx + vw);
+          expect(y, id).toBeGreaterThan(vy);
+          expect(y, id).toBeLessThan(vy + vh);
+          if (def.floor !== false) expect(y, id).toBeLessThanOrEqual(FLOOR_Y);
+        }
+      }
+    }
+  });
+
+  it('keeps pinned hands and feet on their targets', () => {
+    const ends = { armN: 'handN', armF: 'handF', legN: 'ankleN', legF: 'ankleF' } as const;
+    for (const id of Object.keys(animations) as AnimationId[]) {
+      const def: AnimationDef = animations[id];
+      for (const ik of def.ik ?? []) {
+        for (let p = 0; p < 1; p += 0.05) {
+          const [x, y] = frameAt(def, p)[ends[ik.limb]];
+          expect(Math.hypot(x - ik.target[0], y - ik.target[1]), `${id} ${ik.limb} at ${p.toFixed(2)}`).toBeLessThan(2);
         }
       }
     }

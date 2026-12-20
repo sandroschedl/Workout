@@ -19,7 +19,7 @@ export function RoutinesPage() {
             <li key={r.id} className="card routine-card">
               <Figure animation={first.animation} className="figure-thumb" label={`${first.name} animation`} />
               <div className="card-body">
-                <span className={`tag tag-${r.area}`}>{r.area}</span>
+                <span className={`tag tag-${r.category}`}>{r.category}</span>
                 <h2>{r.name}</h2>
                 <p className="muted">{r.description}</p>
                 <p className="small">
